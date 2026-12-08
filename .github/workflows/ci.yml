@@ -1,0 +1,41 @@
+name: CI — Compile, Test & Package JAR
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: JDK ${{ matrix.java-version }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        java-version: ['17', '21']
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup JDK ${{ matrix.java-version }}
+        uses: actions/setup-java@v4
+        with:
+          java-version: ${{ matrix.java-version }}
+          distribution: temurin
+          cache: maven
+
+      - name: Run Maven test & package
+        run: mvn --batch-mode clean test package
+
+      - name: Upload built JAR artifacts
+        if: matrix.java-version == '21'
+        uses: actions/upload-artifact@v4
+        with:
+          name: dynamic-api-java-jars
+          path: target/*.jar
+          retention-days: 14
